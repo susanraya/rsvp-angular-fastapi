@@ -5,65 +5,97 @@
 <!-- sdlc:auto:start narrative -->
 ### EPIC-001 · approved · source: planning:EPIC-001
 
-Organiser account and authentication: registration, email verification, sign-in/out, and password reset, with hashed passwords.
+Organisers register and access accounts with email/password, verify email on sign-up, and reset forgotten passwords. Passwords are hashed; sign-in security outcomes include session expiry, sign-out, and deactivation ending sessions.
 
-Organisers create and access their own accounts using email and password, with email verification on sign-up and password reset by email. Passwords are stored hashed. Sign-in security is expressed as checkable outcomes: sessions expire, signing out ends the session, and deactivating an account ends its sessions. Assumption: the product is free; no payments, billing, or paid plans in registration.
+Scope: registration, email verification, login/logout, password reset, hashed password storage, session expiry on inactivity, deactivation ends sessions. Assumption stated in input: the product is free -- no payments, billing, or paid plans are involved in registration.
 
 **Related:** US-001, US-002, US-003, US-004
 
 ### EPIC-002 · approved · source: planning:EPIC-002
 
-Event creation, viewing, editing, cancellation, and deletion, scoped to each organiser's own events.
+Organisers create events (name, date, place, max guests) and manage only their own events, including editing, cancellation, and deletion.
 
-Organisers create events with a name, date, place, and maximum number of guests, and manage only their own events. Editing and cancellation/deletion are included. Changes to maximum guests must respect the current number of confirmed RSVPs.
+Scope: event creation, dashboard scoped to the owning organiser, editing, cancellation with guest notification, and deletion. Explicit constraint: changes to maximum guests must respect the current number of confirmed RSVPs (cannot be set below the confirmed count).
 
 **Related:** US-005, US-006, US-007, US-008, US-009
 
 ### EPIC-003 · approved · source: planning:EPIC-003
 
-Public, login-free guest RSVP with capacity enforcement, duplicate protection, and a hidden guest list.
+Guests RSVP via a public per-event link without logging in, using name and email. The server enforces capacity and rejects duplicate RSVPs for the same event, and the public page shows event details and remaining capacity without exposing the guest list.
 
-Guests, without logging in, open a public per-event link and RSVP with their name and email. The server enforces capacity and rejects duplicate emails for the same event. The public page shows event details and remaining capacity but never reveals the existing guest list. A privacy notice is shown at the point of RSVP.
+Scope: public RSVP submission, server-side capacity enforcement (including concurrent-request handling), per-event duplicate-email rejection, public display of event details and remaining capacity without revealing existing guests, and a privacy notice shown at the point of RSVP.
 
 **Related:** US-010, US-011, US-012, US-013, US-014
 
 ### EPIC-004 · approved · source: planning:EPIC-004
 
-Confirmation emails to guests after RSVP, sent via a transactional provider.
+Each successful RSVP triggers a confirmation email to the guest, including a self-service link for managing the RSVP later.
 
-Each successful RSVP triggers a confirmation email to the guest that includes a self-service link. Emails are sent through a transactional email provider that requires an API key credential, held as a placeholder such as <email-provider-api-key>.
+Scope: confirmation email dispatch via a transactional email provider that requires an API key credential, held as a placeholder (e.g. <email-provider-api-key>). Assumption stated in input: without a valid provider API key, emails cannot be sent and the configuration gap must be surfaced.
 
 **Related:** US-015
 
 ### EPIC-005 · approved · source: planning:EPIC-005
 
-Guests self-manage their RSVP (change or cancel) via an unguessable token link.
+Guests manage their own RSVP via an unguessable token link from their confirmation email rather than logging in, and can cancel or change their details.
 
-Guests manage their own RSVP through an unguessable token link in their confirmation email rather than by logging in. They can change their details or cancel, and a cancellation frees a place toward the maximum.
+Scope: self-service cancellation (frees a place toward the event's maximum and erases guest data) and self-service update of RSVP details (updates the existing record without creating a duplicate or changing the total count).
 
 **Related:** US-016, US-017
 
 ### EPIC-006 · approved · source: planning:EPIC-006
 
-Organiser guest-list viewing, CSV export, and guest removal.
+Organisers view each event's guest list and count, export the list as CSV, and remove individual guests, which erases that guest's record and frees a place.
 
-Organisers can view each event's guest list and count, export the list as CSV, and remove a guest, which erases that guest's record and frees a place. Broadcast or bulk messaging to guests is out of scope for this version.
+Scope: guest list viewing with count, CSV export, and guest removal. Explicitly out of scope for this version: broadcast or bulk messaging to guests.
 
 **Related:** US-018, US-019, US-020
 
 ### EPIC-007 · approved · source: planning:EPIC-007
 
-Privacy and data protection: notice at RSVP and erasure of guest data on cancellation/removal/event deletion.
+Guest personal data (name, email) is handled at a GDPR-level default given the global audience, with a privacy notice at the point of RSVP and erasure of a guest's data on self-cancellation, organiser removal, or event cancellation/deletion.
 
-Guest personal data (name, email) is handled at a GDPR-level default given the global audience: a privacy notice at the point of RSVP, and erasure of a guest's data when the guest self-cancels, the organiser removes them, or the event is cancelled or deleted. All data is persisted server-side.
+Scope: data erasure guarantee triggered by guest self-cancel, organiser removal, or organiser cancelling/deleting the event; all data persisted server-side.
 
 **Related:** US-021
 
 ### EPIC-008 · approved · source: planning:EPIC-008
 
-A free, responsive web product with no native app and no payments.
+The product is delivered as a responsive web application usable on mobile and desktop browsers, with no native mobile app, and is free to use with no payments.
 
-The product is delivered as a responsive web application that works in mobile and desktop browsers, with no native mobile app. It is free to use. Assumptions: scale is modest (low hundreds of organisers and events, tens-to-low-hundreds of guests per event) with no real-time needs.
+Assumptions stated in input: scale is modest (low hundreds of organisers and events, tens-to-low-hundreds of guests per event) with no real-time needs; delivered as a responsive web app only, no native app; free product with no payments or paid plans.
 
 **Related:** US-022, US-023
+
+### SPRINT-1 · approved · source: plan:Sprint 1
+
+Sprint 1 goal: build the organiser authentication foundation -- registration, email verification, login/logout, and password reset. Capacity 20 points.
+
+Goal text explicitly names registration, email verification, login/logout, and password reset, which maps to EPIC-001 and its stories US-001 through US-004. The input does not provide an explicit sprint-to-item assignment table, so this mapping is inferred from the sprint goal wording and should be confirmed by a human.
+
+**Related:** EPIC-001, US-001, US-002, US-003, US-004
+
+### SPRINT-2 · approved · source: plan:Sprint 2
+
+Sprint 2 goal: deliver core event management and public RSVP capability -- create/edit events, the organiser dashboard, and guest RSVP submission with capacity enforcement. Capacity 20 points.
+
+Goal text maps to EPIC-002 stories US-005 (create), US-006 (dashboard), US-007 (edit), and EPIC-003 stories US-010 (RSVP submission) and US-011 (capacity enforcement). No explicit sprint-to-item assignment table was provided; mapping is inferred from the goal wording and should be confirmed by a human.
+
+**Related:** EPIC-002, US-005, US-006, US-007, EPIC-003, US-010, US-011
+
+### SPRINT-3 · approved · source: plan:Sprint 3
+
+Sprint 3 goal: RSVP integrity, confirmation emails, guest-list viewing, event deletion, and event-cancellation groundwork. Capacity 20 points.
+
+Goal text maps to US-012 (duplicate RSVP rejection, RSVP integrity), US-015 (confirmation emails), US-018 (guest list viewing), US-009 (delete), and US-008 (cancellation groundwork, with its tasks US-008-T1 through US-008-T4). No explicit sprint-to-item assignment table was provided; mapping is inferred from the goal wording and should be confirmed by a human.
+
+**Related:** US-012, US-015, US-018, US-009, US-008
+
+### SPRINT-4 · approved · source: plan:Sprint 4
+
+Sprint 4 goal: complete guest self-service, guest-list management (export/remove), data-erasure guarantees, and responsive/no-payment polish. Capacity 20 points.
+
+Goal text maps to US-016/US-017 (self-service), US-019/US-020 (export/remove), US-021 (data erasure), and US-022/US-023 (responsive, no-payment). No explicit sprint-to-item assignment table was provided; mapping is inferred from the goal wording and should be confirmed by a human.
+
+**Related:** US-016, US-017, US-019, US-020, US-021, US-022, US-023
 <!-- sdlc:auto:end narrative -->
