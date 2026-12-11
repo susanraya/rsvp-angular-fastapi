@@ -5,6 +5,7 @@ import { FormsModule } from "@angular/forms";
 
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
+import { api } from "@/api/client";
 const template = `
 <style>
   .rise { animation: rsvp-rise 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -319,8 +320,6 @@ export default class Screen extends ScreenBase {
     { title: 'One link per event', body: 'Share it in a message, a poster or an email. Nobody needs an account to reply.' }
   ];
 
-  registeredAlready = ['susan.raya@quorq.ai', 'mara.ellis@northgate.coop', 'jonas.weber@kulturhaus-bremen.de'];
-
   tab = signal('sign-in');
   resetOpen = signal(false);
   sessionNotice = signal(true);
@@ -415,7 +414,19 @@ export default class Screen extends ScreenBase {
     }, 700);
   }
 
-  submitRegister() {
+  extractDetail(error) {
+    const detail = error && error.detail;
+    if (typeof detail === 'string') {
+      return detail;
+    }
+    if (Array.isArray(detail) && detail.length) {
+      const first = detail[0];
+      return typeof first?.msg === 'string' ? first.msg : '';
+    }
+    return '';
+  }
+
+  async submitRegister() {
     const value = this.regEmail().trim();
     const secret = this.regPassword();
     const errors = { email: '', password: '' };
@@ -437,17 +448,26 @@ export default class Screen extends ScreenBase {
       return;
     }
     this.busy.set('register');
-    setTimeout(() => {
-      this.busy.set('');
-      if (this.registeredAlready.indexOf(value.toLowerCase()) > -1) {
+    const { error, response } = await api.POST('/auth/register', {
+      body: { email: value, password: secret },
+    });
+    this.busy.set('');
+    if (error || !response.ok) {
+      if (response.status === 409) {
         this.regErrors.set({ email: 'That email already has an account.', password: '' });
         this.duplicateEmail.set(value.toLowerCase());
         return;
       }
-      this.registeredEmail.set(value);
-      this.regPassword.set('');
-      this.sessionNotice.set(false);
-    }, 700);
+      const detail = this.extractDetail(error);
+      this.regErrors.set({
+        email: '',
+        password: detail || 'Registration failed. Check your details and try again.',
+      });
+      return;
+    }
+    this.registeredEmail.set(value);
+    this.regPassword.set('');
+    this.sessionNotice.set(false);
   }
 
   submitReset() {

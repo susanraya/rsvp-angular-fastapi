@@ -25,11 +25,15 @@ from sqlalchemy.orm import Session
 
 from app.api_model import ApiModel
 from app.database import get_db
-from app.models import User
+from app.models import EmailToken, Organiser, User
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
 TOKEN_LIFETIME = timedelta(hours=12)
+
+PASSWORD_MIN_LENGTH = 8
+EMAIL_TOKEN_LIFETIME = timedelta(hours=24)
+VERIFY_EMAIL_PURPOSE = "verify-email"
 
 _ALGORITHM = "HS256"
 _SECRET = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
@@ -88,6 +92,61 @@ def ensure_user(session: Session, *, email: str, password: str, role: str) -> bo
     session.add(User(**values))
     session.flush()
     return True
+
+
+def validate_password(password: str) -> str | None:
+    """The first rule `password` breaks, or None when it meets all of them.
+
+    Rules: required, at least PASSWORD_MIN_LENGTH characters, and at least one
+    uppercase letter, one lowercase letter, one digit and one symbol.
+    """
+    if not password:
+        return "Password is required."
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return f"Password must be at least {PASSWORD_MIN_LENGTH} characters long."
+    if not any(c.isupper() for c in password):
+        return "Password must include an uppercase letter."
+    if not any(c.islower() for c in password):
+        return "Password must include a lowercase letter."
+    if not any(c.isdigit() for c in password):
+        return "Password must include a number."
+    if not any(not c.isalnum() for c in password):
+        return "Password must include a symbol."
+    return None
+
+
+def find_organiser(session: Session, email: str) -> Organiser | None:
+    return session.scalars(select(Organiser).where(Organiser.email == email)).first()
+
+
+def create_organiser(session: Session, *, email: str, password: str) -> Organiser:
+    """Create an unverified organiser account with its password stored hashed."""
+    organiser = Organiser(
+        id=str(uuid4()),
+        email=email,
+        password_hash=hash_password(password),
+        email_verified=False,
+        is_active=True,
+    )
+    session.add(organiser)
+    session.flush()
+    return organiser
+
+
+def create_email_token(
+    session: Session, organiser: Organiser, *, purpose: str = VERIFY_EMAIL_PURPOSE
+) -> EmailToken:
+    """A fresh single-use, expiring token for `purpose` (for example, email verification)."""
+    token = EmailToken(
+        id=str(uuid4()),
+        organiser_id=organiser.id,
+        token=secrets.token_urlsafe(32),
+        purpose=purpose,
+        expires_at=datetime.now(UTC) + EMAIL_TOKEN_LIFETIME,
+    )
+    session.add(token)
+    session.flush()
+    return token
 
 
 def issue_token(user: User) -> str:

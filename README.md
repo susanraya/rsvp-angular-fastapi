@@ -29,3 +29,7 @@ pytest            # on PostgreSQL: see TESTING.md
 ruff check .
 ruff format .
 ```
+
+Registration (`POST /auth/register`) sends a verification email. With no `SENDGRID_API_KEY`
+set (the default in dev and in tests), that email is a log line instead of a real
+SendGrid call; see `.env.example` for the optional SendGrid settings.

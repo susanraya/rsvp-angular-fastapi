@@ -30,3 +30,16 @@ class UserRead(ApiModel):
     id: str
     email: str
     role: str
+
+
+class RegisterRequest(ApiModel):
+    """Body of POST /auth/register."""
+
+    email: str
+    password: str
+
+
+class RegisterResponse(ApiModel):
+    """What POST /auth/register returns once an account has been created."""
+
+    message: str
